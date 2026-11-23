@@ -3,7 +3,7 @@
             </div>
 
             <h3 class="lab-step">Create a cluster</h3>
-            <p>In a new folder, create a <code>lab1.yaml</code> file with:</p>
+            <p>In a new folder, create a <code>prod.yaml</code> file with:</p>
             <pre><code class="language-yaml">apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
@@ -14,12 +14,7 @@ spec:
     size: 2Gi</code></pre>
 
             <p>Deploy the manifest:</p>
-            <pre><code class="language-bash">kubectl apply -f lab1.yaml</code></pre>
-
-            <div class="callout-tip p-3 rounded mb-3">
-              <strong>Note:</strong> The installation of Cloud Native PG is mantory before deployment of your first cluster.
-            </div>
-
+            <pre><code class="language-bash">kubectl apply -f prod.yaml</code></pre>
 
             <h3 class="lab-step">Inspect Kubernetes objects</h3>
             <pre><code class="language-bash">kubectl get pod,service,secret,pvc -l "app.kubernetes.io/managed-by=cloudnative-pg"</code></pre>

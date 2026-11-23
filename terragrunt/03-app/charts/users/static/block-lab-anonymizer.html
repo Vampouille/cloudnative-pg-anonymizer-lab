@@ -52,7 +52,9 @@ spec:
     size: 2Gi
   bootstrap:
     initdb:
-      postInitSQL:
+      database: app
+      owner: app
+      postInitApplicationSQL:
         - |
           ALTER DATABASE app
             SET session_preload_libraries = 'anon';
@@ -63,7 +65,7 @@ spec:
             <pre><code class="language-bash">kubectl apply -f prod-anon.yaml</code></pre>
 
             <h3 class="lab-step">Create a <code>people</code> table in the <code>app</code> database</h3>
-            <pre><code class="language-bash">kubectl cnpg psql prod -- app</code></pre>
+            <pre><code class="language-bash">kubectl cnpg psql prod -- -h localhost --username app app</code></pre>
             <pre><code class="language-sql">CREATE TABLE people AS
     SELECT  153478       AS id,
             'Sarah'      AS firstname,
@@ -94,3 +96,78 @@ GRANT pg_read_all_data to skynet;</code></pre>
 
             <h3 class="lab-step">Inspect data</h3>
             <pre><code class="language-sql">TABLE people;</code></pre>
+
+            <h3 class="lab-step">Deploy pgAdmin</h3>
+            <p>The <code>kubectl-cnpg</code> plugin can deploy a pgAdmin instance already configured for the <code>prod</code> cluster:</p>
+            <pre><code class="language-bash">kubectl cnpg pgadmin4 prod</code></pre>
+            <p>The command prints the pgAdmin <strong>username</strong> and <strong>password</strong>: <strong>note them</strong>,
+            you need them to log in. Wait for pgAdmin to be ready:</p>
+            <pre><code class="language-bash">kubectl rollout status deployment prod-pgadmin4</code></pre>
+
+            <h3 class="lab-step">Create a Let's Encrypt ClusterIssuer</h3>
+            <p>cert-manager is installed, but it does not know yet where to get certificates from.
+            Declare a <code>ClusterIssuer</code> for Let's Encrypt, using the HTTP-01 challenge through ingress-nginx:</p>
+            <pre><code class="language-bash">kubectl apply -f - &lt;&lt;EOF
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt
+spec:
+  acme:
+    server: https://acme-v02.api.letsencrypt.org/directory
+    privateKeySecretRef:
+      name: letsencrypt-account-key
+    solvers:
+      - http01:
+          ingress:
+            ingressClassName: nginx
+EOF</code></pre>
+            <pre><code class="language-bash">kubectl get clusterissuer letsencrypt</code></pre>
+            <p>Wait until <code>READY</code> is <code>True</code>.</p>
+
+            <h3 class="lab-step">Expose pgAdmin with an Ingress</h3>
+            <p>Create an Ingress for the <code>prod-pgadmin4</code> service. The
+            <a href="https://nip.io" target="_blank">nip.io</a> hostname resolves to the IP it contains,
+            so no DNS setup is needed. The <code>cert-manager.io/cluster-issuer</code> annotation asks cert-manager
+            to get a certificate for the hosts listed in the <code>tls</code> section:</p>
+            <pre><code class="language-bash">kubectl apply -f - &lt;&lt;EOF
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: prod-pgadmin4
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - pgadmin-prod.__LB_IP__.nip.io
+      secretName: prod-pgadmin4-tls
+  rules:
+    - host: pgadmin-prod.__LB_IP__.nip.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: prod-pgadmin4
+                port:
+                  number: 80
+EOF</code></pre>
+            <p>Wait for the certificate to be issued (<code>READY</code> = <code>True</code>, usually less than a minute):</p>
+            <pre><code class="language-bash">kubectl get certificate prod-pgadmin4-tls --watch</code></pre>
+            <p>Then open <a href="https://pgadmin-prod.__LB_IP__.nip.io" target="_blank">https://pgadmin-prod.__LB_IP__.nip.io</a>
+            and log in with the pgAdmin credentials noted above.</p>
+
+            <h3 class="lab-step">Get the <code>app</code> database password from the Dashboard</h3>
+            <p>CloudNativePG stores the credentials of the <code>app</code> user in the <code>prod-app</code> secret:</p>
+            <ol>
+              <li>Open the Kubernetes Dashboard (see Lab 2).</li>
+              <li>Go to <strong>Config and Storage &rarr; Secrets</strong> and open <strong>prod-app</strong>.</li>
+              <li>Click the eye icon next to <code>password</code> to reveal it, and copy it.</li>
+            </ol>
+
+            <h3 class="lab-step">Connect pgAdmin to the <code>prod</code> cluster</h3>
+            <p>In pgAdmin, the <strong>prod</strong> server is already registered (user <code>app</code>).
+            Click it, paste the password from the <code>prod-app</code> secret, then browse the <code>app</code> database.</p>
