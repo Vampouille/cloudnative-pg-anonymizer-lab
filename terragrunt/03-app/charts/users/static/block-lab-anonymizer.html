@@ -2,29 +2,6 @@
               <strong>Goal:</strong> Deploy a cluster with the PostgreSQL Anonymizer extension and define masking rules on sensitive data.
             </div>
 
-            <h3 class="lab-step">Deploy the ClusterImageCatalog</h3>
-            <p>Create a file <code>cluster-image-catalog.yaml</code>:</p>
-            <pre><code class="language-yaml">---
-apiVersion: postgresql.cnpg.io/v1
-kind: ClusterImageCatalog
-metadata:
-  name: camptocamp
-spec:
-  images:
-    - major: 14
-      image: ghcr.io/camptocamp/postgres:14
-    - major: 15
-      image: ghcr.io/camptocamp/postgres:15
-    - major: 16
-      image: ghcr.io/camptocamp/postgres:16
-    - major: 17
-      image: ghcr.io/camptocamp/postgres:17
-    - major: 18
-      image: ghcr.io/camptocamp/postgres:18</code></pre>
-
-            <p>Deploy the manifest:</p>
-            <pre><code class="language-bash">kubectl apply -f cluster-image-catalog.yaml</code></pre>
-
             <h3 class="lab-step">Clean up the previous cluster</h3>
             <pre><code class="language-bash">kubectl delete cluster prod</code></pre>
 
@@ -37,11 +14,7 @@ metadata:
   name: prod
 spec:
   instances: 3
-  imageCatalogRef:
-    apiGroup: postgresql.cnpg.io
-    kind: ClusterImageCatalog
-    name: camptocamp
-    major: 18
+  imageName: ghcr.io/camptocamp/postgres:18
   postgresGID: 999 # initdb: could not look up effective user ID 26: user does not exist
   postgresUID: 999
   postgresql:
