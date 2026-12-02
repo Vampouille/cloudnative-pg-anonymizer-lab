@@ -247,12 +247,43 @@
       { file: 'block-lab-replica-pool.html', title: 'Lab 6 – Replica Pool' }
     ];
 
+    /* ── Open section kept in the URL ──
+       ?lab=N (1-based) opens block N on load; all blocks are closed when
+       absent or invalid. The param is updated when a block is opened or
+       closed, so a reload keeps the same section open. */
+    function getLabFromUrl() {
+      var n = parseInt(new URLSearchParams(window.location.search).get('lab'), 10);
+      return (n >= 1 && n <= BLOCKS.length) ? n - 1 : -1;
+    }
+
+    function setLabInUrl(index) {
+      var url = new URL(window.location.href);
+      if (index < 0) url.searchParams.delete('lab');
+      else url.searchParams.set('lab', String(index + 1));
+      history.replaceState(null, '', url);
+    }
+
+    function trackOpenBlock() {
+      var accordion = document.getElementById('workshopAccordion');
+      accordion.addEventListener('shown.bs.collapse', function (e) {
+        setLabInUrl(parseInt(e.target.id.replace('block', ''), 10));
+      });
+      accordion.addEventListener('hidden.bs.collapse', function (e) {
+        /* Opening another block also hides this one: only clear the param
+           if it still points to the block being closed */
+        if (getLabFromUrl() === parseInt(e.target.id.replace('block', ''), 10)) {
+          setLabInUrl(-1);
+        }
+      });
+    }
+
     /* Build the accordion skeleton, then fill each body with its file */
     function loadBlocks() {
       var accordion = document.getElementById('workshopAccordion');
+      var openIndex = getLabFromUrl();
       return Promise.all(BLOCKS.map(function (block, i) {
         var id = 'block' + i;
-        var open = (i === 0);
+        var open = (i === openIndex);
         var item = document.createElement('div');
         item.className = 'accordion-item';
         item.innerHTML =
@@ -290,6 +321,7 @@
         console.warn('Unable to load user data:', err);
         return {};
       });
+      trackOpenBlock();
       Promise.all([loadBlocks(), userData])
         .then(function (res) { applyUserData(res[1]); })
         .then(decorateCodeBlocks);
