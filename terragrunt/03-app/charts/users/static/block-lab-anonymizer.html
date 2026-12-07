@@ -161,4 +161,10 @@ EOF</code></pre>
 
             <h3 class="lab-step">Connect pgAdmin to the <code>prod</code> cluster</h3>
             <p>In pgAdmin, the <strong>prod</strong> server is already registered (user <code>app</code>).
-            Click it, paste the password from the <code>prod-app</code> secret, then browse the <code>app</code> database.</p>
+            When you click <strong>Servers</strong>, pgAdmin asks for a database password.</p>
+            <div class="callout-tip p-3 rounded mb-3">
+              <strong>No password needed:</strong> our cluster accepts connections with the <code>trust</code> method
+              (see <code>pg_hba</code> in <code>prod-anon.yaml</code>), so PostgreSQL never checks the password.
+              Just click <strong>OK</strong> (you can also paste the password from the <code>prod-app</code> secret, it does not matter).
+            </div>
+            <p>Then browse the <code>app</code> database.</p>

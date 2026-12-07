@@ -3,22 +3,19 @@
             </div>
 
             <h3 class="lab-step">Create the cluster definition</h3>
-            <p>Create a <code>lab3.yaml</code> file with a new Cluster definition compatible with PostgreSQL Anonymizer:</p>
+            <p>Create a <code>prod-copy-green.yaml</code> file with a new Cluster definition compatible with PostgreSQL Anonymizer:</p>
             <pre><code class="language-yaml">apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
   name: prod-copy-green
 spec:
   instances: 1
+  imageName: ghcr.io/camptocamp/postgres:18
+  postgresGID: 999
+  postgresUID: 999
   storage:
-    size: 2Gi
-  imageCatalogRef:
-    apiGroup: postgresql.cnpg.io
-    kind: ClusterImageCatalog
-    name: camptocamp
-    major: 18
-  postgresGID: 999 # initdb: could not look up effective user ID 26: user does not exist
-  postgresUID: 999</code></pre>
+    size: 2Gi</code></pre>
+
 
             <h3 class="lab-step">Inspect services of the <code>prod</code> cluster</h3>
             <p>Because <code>pg_dump</code> needs to acquire a lock, we will use the <code>prod-rw</code> endpoint.
@@ -31,7 +28,7 @@ spec:
       connectionParameters:
         host: prod-rw
         user: skynet
-        dbname: postgres</code></pre>
+        dbname: app</code></pre>
 
             <h3 class="lab-step">Add the <code>bootstrap</code> section</h3>
             <pre><code class="language-yaml">  bootstrap:
@@ -39,25 +36,20 @@ spec:
       import:
         type: monolith
         databases:
-          - postgres
+          - app
+        roles:
+          - app
         source:
-          externalCluster: prod
-        pgDumpExtraOptions:
-          - --no-owner
-          - --no-privileges</code></pre>
-
-            <div class="callout-tip p-3 rounded mb-3">
-              <strong>Tip:</strong> The <code>pg_dump</code> options ensure that there are no errors related to missing roles.
-            </div>
+          externalCluster: prod</code></pre>
 
             <h3 class="lab-step">Deploy the cluster</h3>
-            <pre><code class="language-bash">kubectl apply -f lab3.yaml
+            <pre><code class="language-bash">kubectl apply -f prod-copy-green.yaml
 kubectl get pod --watch</code></pre>
 
             <p>A <code>prod-copy-green-init</code> pod is responsible for launching <code>initdb</code> and then <code>pg_dump</code>/<code>pg_restore</code>.</p>
 
             <h3 class="lab-step">Connect to the cluster</h3>
-            <pre><code class="language-bash">kubectl cnpg psql prod-copy-green</code></pre>
+            <pre><code class="language-bash">kubectl cnpg psql prod-copy-green -- app</code></pre>
 
             <h3 class="lab-step">Search for personally identifiable information</h3>
             <pre><code class="language-sql">TABLE people;</code></pre>
@@ -65,4 +57,3 @@ kubectl get pod --watch</code></pre>
             <div class="callout-tip p-3 rounded mb-3">
               <strong>Note:</strong> Using the <code>pg_dump</code> method, unlike previous lab, the data are now stable.
             </div>
-
