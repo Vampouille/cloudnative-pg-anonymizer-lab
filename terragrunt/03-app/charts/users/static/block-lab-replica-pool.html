@@ -58,6 +58,16 @@ spec:
             <pre><code class="language-bash">kubectl apply -f prod-copy-blue.yaml</code></pre>
 
             <h3 class="lab-step">Promote the replica cluster</h3>
+            <div class="callout-tip p-3 rounded mb-3">
+              <strong>Why "recovery"?</strong> PostgreSQL replication is built on its crash recovery mechanism.
+              After a crash, PostgreSQL replays its WAL (the log of every change) to get back to a consistent state.
+              A replica simply never stops doing this: it stays <strong>in recovery forever</strong>,
+              replaying the WAL streamed from the primary. This recovery code is so reliable that it
+              became the foundation of replication.<br>
+              So <code>pg_is_in_recovery()</code> returns <code>true</code> on a replica (read-only)
+              and <code>false</code> on a primary. <strong>Promoting</strong> a replica just means ending
+              its recovery: it stops following the primary and starts accepting writes.
+            </div>
             <p>Once the cluster is ready, check its recovery state then promote it:</p>
             <pre><code class="language-bash">kubectl cnpg psql prod-copy-blue -- -c "SELECT pg_is_in_recovery()"
 kubectl patch cluster prod-copy-blue --type='merge' -p '{"spec":{"replica":{"enabled":false}}}'
@@ -73,7 +83,8 @@ kubectl cnpg psql prod-copy-blue -- -c "SELECT pg_is_in_recovery()"</code></pre>
 
             <h3 class="lab-step">Apply static masking</h3>
             <p>Finally, destroy sensitive information by applying static masking:</p>
-            <pre><code class="language-sql">SELECT anon.anonymize_database();</code></pre>
+            <pre><code class="language-sql">SET anon.nosuperuser = false;
+SELECT anon.anonymize_database();</code></pre>
 
             <h3 class="lab-step">Search for personally identifiable information</h3>
             <pre><code class="language-sql">TABLE people;</code></pre>
