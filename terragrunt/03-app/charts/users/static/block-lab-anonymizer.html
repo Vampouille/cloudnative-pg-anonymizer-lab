@@ -53,6 +53,11 @@ SECURITY LABEL FOR anon ON COLUMN people.phone
   IS 'MASKED WITH FUNCTION anon.partial(phone,2,$$******$$,2)';</code></pre>
 
             <h3 class="lab-step">Create a masked user</h3>
+
+            Reconnect with the <code>postgres</code> role:
+            <pre><code class="language-sql">\c app postgres</code></pre>
+
+            Create the <code>skynet</code> role.
             <pre><code class="language-sql">CREATE ROLE skynet LOGIN;
 
 SECURITY LABEL FOR anon ON ROLE skynet IS 'MASKED';
@@ -64,7 +69,7 @@ GRANT pg_read_all_data to skynet;</code></pre>
 
             <div class="callout-tip p-3 rounded mb-3">
               <strong>Note:</strong> The <code>local</code> policy in <code>pg_hba.conf</code> is managed by CNPG so
-              <code>peer</code> connection cannot be used for the <code>skynet</code> role.
+              <code>peer</code> connection cannot be used for the <code>skynet</code> role. This is why we must specify the <code>-h localhost</code> option.
             </div>
 
             <h3 class="lab-step">Inspect data</h3>
@@ -78,7 +83,7 @@ GRANT pg_read_all_data to skynet;</code></pre>
             <pre><code class="language-bash">kubectl rollout status deployment prod-pgadmin4</code></pre>
 
             <h3 class="lab-step">Create a Let's Encrypt ClusterIssuer</h3>
-            <p>cert-manager is installed, but it does not know yet where to get certificates from.
+            <p>Cert-manager is installed, but it does not know yet where to get certificates from.
             Declare a <code>ClusterIssuer</code> for Let's Encrypt, using the HTTP-01 challenge through ingress-nginx:</p>
             <pre><code class="language-bash">kubectl apply -f - &lt;&lt;EOF
 apiVersion: cert-manager.io/v1
@@ -99,9 +104,22 @@ EOF</code></pre>
             <p>Wait until <code>READY</code> is <code>True</code>.</p>
 
             <h3 class="lab-step">Expose pgAdmin with an Ingress</h3>
+            <div class="callout-tip p-3 rounded mb-3">
+              <strong>Your own domain:</strong> any hostname of the form
+              <code><em>something</em>.__URL__</code> already points to your cluster
+              (a DNS wildcard <code>*.__URL__</code> is set up for you). No DNS setup is needed:
+              pick a name and use it in your Ingress. You can create as many Ingresses as you want.
+              <table class="table table-sm bg-white mt-2 mb-1">
+                <tbody>
+                  <tr><td><code>pgadmin-prod.__URL__</code></td><td>&#9989; works</td></tr>
+                  <tr><td><code>my-app.__URL__</code></td><td>&#9989; works</td></tr>
+                  <tr><td><code>pgadmin.prod.__URL__</code></td><td>&#10060; does not work: only <strong>one</strong> word before <code>__URL__</code></td></tr>
+                  <tr><td><code>__URL__</code></td><td>&#10060; this is your instructions page, not your cluster</td></tr>
+                </tbody>
+              </table>
+            </div>
             <p>Create an Ingress for the <code>prod-pgadmin4</code> service. The
-            <a href="https://nip.io" target="_blank">nip.io</a> hostname resolves to the IP it contains,
-            so no DNS setup is needed. The <code>cert-manager.io/cluster-issuer</code> annotation asks cert-manager
+            <code>cert-manager.io/cluster-issuer</code> annotation asks cert-manager
             to get a certificate for the hosts listed in the <code>tls</code> section:</p>
             <pre><code class="language-bash">kubectl apply -f - &lt;&lt;EOF
 apiVersion: networking.k8s.io/v1
