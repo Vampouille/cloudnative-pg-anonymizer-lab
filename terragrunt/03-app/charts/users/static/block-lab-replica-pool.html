@@ -20,7 +20,7 @@ kubectl run psql --rm -it --image=ghcr.io/camptocamp/postgres:18 --restart=Never
             <pre><code class="language-bash">kubectl get secret prod-replication -o yaml</code></pre>
 
             <h3 class="lab-step">Create the replica cluster</h3>
-            <p>Create a file <code>lab4.yaml</code>:</p>
+            <p>Create a file <code>prod-copy-blue.yaml</code>:</p>
             <pre><code class="language-yaml">---
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
@@ -30,11 +30,7 @@ spec:
   instances: 1
   storage:
     size: 2Gi
-  imageCatalogRef:
-    apiGroup: postgresql.cnpg.io
-    kind: ClusterImageCatalog
-    name: camptocamp
-    major: 18
+  imageName: ghcr.io/camptocamp/postgres:18
   postgresGID: 999
   postgresUID: 999
   replica:
@@ -59,7 +55,7 @@ spec:
       name: prod-ca
       key: ca.crt</code></pre>
 
-            <pre><code class="language-bash">kubectl apply -f lab4.yaml</code></pre>
+            <pre><code class="language-bash">kubectl apply -f prod-copy-blue.yaml</code></pre>
 
             <h3 class="lab-step">Promote the replica cluster</h3>
             <p>Once the cluster is ready, check its recovery state then promote it:</p>
@@ -67,10 +63,17 @@ spec:
 kubectl patch cluster prod-copy-blue --type='merge' -p '{"spec":{"replica":{"enabled":false}}}'
 kubectl cnpg psql prod-copy-blue -- -c "SELECT pg_is_in_recovery()"</code></pre>
 
+            <h3 class="lab-step">Check that the data is not anonymized yet</h3>
+            <p>Connect to the <code>app</code> database of the promoted cluster, with the <code>postgres</code> role (not masked):</p>
+            <pre><code class="language-bash">kubectl cnpg psql prod-copy-blue -- app</code></pre>
+            <pre><code class="language-sql">TABLE people;</code></pre>
+            <p>The replica is an exact copy of <code>prod</code>: you still see the real data
+            (<code>Conor</code>, <code>0609110911</code>). Masking rules are copied too, but nothing
+            has been changed on disk yet. Stay connected for the next step.</p>
+
             <h3 class="lab-step">Apply static masking</h3>
             <p>Finally, destroy sensitive information by applying static masking:</p>
             <pre><code class="language-sql">SELECT anon.anonymize_database();</code></pre>
 
             <h3 class="lab-step">Search for personally identifiable information</h3>
             <pre><code class="language-sql">TABLE people;</code></pre>
-
