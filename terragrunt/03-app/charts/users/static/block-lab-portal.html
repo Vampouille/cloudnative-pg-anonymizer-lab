@@ -22,7 +22,7 @@
             <div class="wizard">
             <h4 class="wizard-step"><span class="wizard-num">1/6</span>Provider</h4>
             <p>Only one provider and one datacenter are offered: select <strong>KubeVirt</strong>,
-            then the datacenter <strong>east (CH)</strong>, and click <strong>Next</strong>.</p>
+            then the only datacenter offered, and click <strong>Next</strong>.</p>
 
             <h4 class="wizard-step"><span class="wizard-num">2/6</span>Cluster</h4>
             <ol>
@@ -33,8 +33,8 @@
             <img class="img-fluid rounded border mb-3" loading="lazy" alt="Cluster name" src="slide-24-1.png">
 
             <h4 class="wizard-step"><span class="wizard-num">3/6</span>Settings</h4>
-            <p>In <strong>Provider Preset</strong>, select the only choice offered,
-            <strong>swisscom-east</strong>, then click <strong>Next</strong>.</p>
+            <p>In <strong>Provider Preset</strong>, select the only preset offered,
+            then click <strong>Next</strong>.</p>
             <img class="img-fluid rounded border mb-3" loading="lazy" alt="Select settings" src="slide-25-1.png">
 
             <h4 class="wizard-step"><span class="wizard-num">4/6</span>Initial Nodes</h4>
@@ -43,17 +43,16 @@
               <thead><tr><th>Field</th><th>Value</th></tr></thead>
               <tbody>
                 <tr><td>Replicas</td><td><strong>1</strong></td></tr>
-                <tr><td>Operating system</td><td>Ubuntu (profile <code>swisscom-ubuntu-24.04</code>)</td></tr>
+                <tr><td>Operating System Profile</td><td><code>swisscom-ubuntu-24.04</code></td></tr>
                 <tr><td>CPUs</td><td><strong>4</strong></td></tr>
                 <tr><td>Memory (MB)</td><td><strong>16000</strong> (&asymp;16 GB)</td></tr>
                 <tr><td>Subnet</td><td>any available subnet</td></tr>
                 <tr><td>Primary disk – Ubuntu system image</td><td>Ubuntu 24.04 image</td></tr>
-                <tr><td>Primary disk – Size (GB)</td><td><strong>20</strong></td></tr>
+                <tr><td>Primary disk – Size (GB)</td><td>50</td></tr>
               </tbody>
             </table>
             <img class="img-fluid rounded border mb-2" loading="lazy" alt="Deploy only one node" src="slide-26-1.png">
             <img class="img-fluid rounded border mb-2" loading="lazy" alt="CPU, memory and disk" src="slide-27-1.png">
-            <img class="img-fluid rounded border mb-3" loading="lazy" alt="Subnet and primary disk" src="slide-28-1.png">
 
             <h4 class="wizard-step"><span class="wizard-num">5/6</span>Applications</h4>
             <p>Add these <strong>3 applications</strong>, one after the other:</p>
@@ -62,13 +61,28 @@
               <li><strong>ingress-nginx</strong></li>
               <li><strong>cert-manager</strong></li>
             </ul>
-            <p>For each one:</p>
+            <p>For <strong>cloudnative-pg</strong> and <strong>cert-manager</strong>:</p>
             <ol>
               <li>Click <strong>+ Add Application</strong> and select the application.</li>
               <li><em>Settings</em> tab: keep the default version, namespace and name, click <strong>Next</strong>.</li>
               <li><em>Application Values</em> tab: keep the default values, click <strong>Add Application</strong>.</li>
             </ol>
             <img class="img-fluid rounded border mb-3" loading="lazy" alt="Add application" src="slide-29-1.png">
+
+            <p><strong>ingress-nginx</strong> needs one extra setting: its load balancer must get
+            your reserved public IP <code>__IP__</code>. The DNS wildcard record
+            <code>*.__URL__</code> already points to this IP.</p>
+            <ol>
+              <li>Click <strong>+ Add Application</strong> and select <strong>ingress-nginx</strong>.</li>
+              <li><em>Settings</em> tab: keep the default version, namespace and name, click <strong>Next</strong>.
+                <img class="img-fluid rounded border my-2 d-block" loading="lazy" alt="ingress-nginx settings" src="nginx-app-1.png"></li>
+              <li><em>Application Values</em> tab: under <code>controller.service.annotations</code>,
+                add this line (keep the same indentation as the other annotations):
+                <pre><code class="language-yaml">metallb.io/loadBalancerIPs: __IP__</code></pre>
+                <img class="img-fluid rounded border my-2 d-block" loading="lazy" alt="ingress-nginx values with the loadBalancerIPs annotation" src="nginx-app-2.png"></li>
+              <li>Click <strong>Add Application</strong>.</li>
+            </ol>
+
             <p>The 3 applications should now be listed under <em>Applications to Install</em>.
             Click <strong>Next</strong>.</p>
             <img class="img-fluid rounded border mb-3" loading="lazy" alt="Applications to install" src="slide-37-1.png">
@@ -79,8 +93,7 @@
               <li>Initial Nodes: <strong>1</strong> replica</li>
               <li>CPUs: <strong>4</strong></li>
               <li>Memory: <strong>16000M</strong> (&asymp;16 GB)</li>
-              <li>Disk size: <strong>20G</strong></li>
-              <li>Applications: <strong>cloudnative-pg</strong>, <strong>ingress-nginx</strong> and <strong>cert-manager</strong></li>
+              <li>Applications: <strong>cloudnative-pg</strong>, <strong>ingress-nginx</strong> (with the IP annotation) and <strong>cert-manager</strong></li>
             </ul>
             <p>If everything is correct, click <strong>Create Cluster</strong>.</p>
             <img class="img-fluid rounded border mb-3" loading="lazy" alt="Summary" src="slide-38-2.png">
@@ -108,7 +121,7 @@
             <p>Then copy it to a short, fixed path, for example <code>~/workshop/kubeconfig</code>:</p>
 
             <p class="fw-semibold mb-1">Linux / macOS</p>
-            <pre><code class="language-bash">mkdir -p ~/workshop
+            <pre><code class="language-bash">mkdir ~/workshop
 mv ~/Downloads/kubeconfig* ~/workshop/kubeconfig
 chmod 600 ~/workshop/kubeconfig
 ls -l ~/workshop/kubeconfig</code></pre>
@@ -119,7 +132,7 @@ ls -l ~/workshop/kubeconfig</code></pre>
             <code>/mnt/c/</code>. Run this in your WSL terminal to copy the file into your Linux home:</p>
             <pre><code class="language-bash">WIN_HOME=$(wslpath "$(cmd.exe /c 'echo %USERPROFILE%' 2&gt;/dev/null | tr -d '\r')")
 ls "$WIN_HOME"/Downloads/kubeconfig*
-mkdir -p ~/workshop
+mkdir ~/workshop
 cp "$WIN_HOME"/Downloads/kubeconfig* ~/workshop/kubeconfig
 chmod 600 ~/workshop/kubeconfig
 ls -l ~/workshop/kubeconfig</code></pre>
