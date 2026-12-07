@@ -114,10 +114,10 @@ spec:
   ingressClassName: nginx
   tls:
     - hosts:
-        - pgadmin-prod.__LB_IP__.nip.io
+        - pgadmin-prod.__URL__
       secretName: prod-pgadmin4-tls
   rules:
-    - host: pgadmin-prod.__LB_IP__.nip.io
+    - host: pgadmin-prod.__URL__
       http:
         paths:
           - path: /
@@ -130,7 +130,7 @@ spec:
 EOF</code></pre>
             <p>Wait for the certificate to be issued (<code>READY</code> = <code>True</code>, usually less than a minute):</p>
             <pre><code class="language-bash">kubectl get certificate prod-pgadmin4-tls --watch</code></pre>
-            <p>Then open <a href="https://pgadmin-prod.__LB_IP__.nip.io" target="_blank">https://pgadmin-prod.__LB_IP__.nip.io</a>
+            <p>Then open <a href="https://pgadmin-prod.__URL__" target="_blank">https://pgadmin-prod.__URL__</a>
             and log in with the pgAdmin credentials noted above.</p>
 
             <h3 class="lab-step">Get the <code>app</code> database password from the Dashboard</h3>
